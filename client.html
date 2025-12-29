@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nascentes - Comunicação - Cliente TV</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎬</text></svg>">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #000;
+            color: #f0f0f0;
+        }
+
+        /* ===== TELA INICIAL ===== */
+        #initial-screen {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+            padding: 20px;
+        }
+
+        #initial-screen h1 {
+            font-size: 4vw;
+            margin-bottom: 1vh;
+            color: white;
+            text-shadow: 2px 2px 6px rgba(0,0,0,0.4);
+        }
+
+        #initial-screen .subtitle {
+            font-size: 2.5vw;
+            margin-bottom: 3vh;
+            color: rgba(255,255,255,0.9);
+        }
+
+        #initial-screen p {
+            font-size: 2vw;
+            margin-bottom: 3vh;
+            color: rgba(255,255,255,0.9);
+        }
+
+        #tv-id-input {
+            width: 40%;
+            max-width: 400px;
+            padding: 1.5vh 1vw;
+            font-size: 2vw;
+            border: 2px solid white;
+            border-radius: 8px;
+            background-color: rgba(255,255,255,0.15);
+            color: white;
+            text-align: center;
+            margin-bottom: 2vh;
+            transition: all 0.3s ease;
+        }
+
+        #tv-id-input:focus {
+            outline: none;
+            border-color: #2ecc71;
+            box-shadow: 0 0 0 3px rgba(46, 204, 113, 0.5);
+        }
+
+        #tv-id-input::placeholder {
+            color: rgba(255,255,255,0.7);
+        }
+
+        #start-button {
+            padding: 1.5vh 3vw;
+            font-size: 2.2vw;
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        #start-button:hover {
+            background-color: #27ae60;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+        }
+
+        #error-message {
+            color: #ff6b6b;
+            font-size: 1.8vw;
+            margin-top: 2vh;
+            display: none;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        /* ===== CONTAINER DE MÍDIA ===== */
+        #media-container {
+            display: none;
+            width: 100%;
+            height: 100%;
+            position: relative;
+            background-color: #000;
+        }
+
+        #video-element, #image-element {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background-color: #000;
+            display: none;
+        }
+
+        /* ===== LOADING OVERLAY ===== */
+        #loading-overlay {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.95);
+            color: white;
+            font-size: 3vw;
+            text-align: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        #logo-container {
+            margin-bottom: 3vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #logo {
+            font-size: 10vw;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 0.7;
+                transform: scale(1.1);
+            }
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        #loading-spinner {
+            border: 0.5vw solid rgba(255,255,255,0.3);
+            border-top: 0.5vw solid #2ecc71;
+            border-radius: 50%;
+            width: 5vw;
+            height: 5vw;
+            animation: spin 1s linear infinite;
+            margin-top: 2vh;
+        }
+
+        #loading-text {
+            margin-top: 2vh;
+            font-size: 2vw;
+            color: #2ecc71;
+        }
+
+        /* ===== STATUS BAR ===== */
+        #status-bar {
+            position: absolute;
+            bottom: 15px;
+            left: 15px;
+            background-color: rgba(0, 0, 0, 0.7);
+            color: #2ecc71;
+            padding: 10px 15px;
+            border-radius: 5px;
+            font-size: 1.2vw;
+            z-index: 999;
+            font-family: monospace;
+            max-width: 50%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* ===== RESPONSIVIDADE ===== */
+        @media (max-width: 1024px) {
+            #initial-screen h1 { font-size: 6vw; }
+            #initial-screen .subtitle { font-size: 3.5vw; }
+            #initial-screen p { font-size: 3vw; }
+            #tv-id-input { font-size: 3vw; width: 60%; }
+            #start-button { font-size: 3.5vw; }
+            #error-message { font-size: 2.5vw; }
+            #loading-overlay { font-size: 4vw; }
+            #status-bar { font-size: 1.5vw; }
+        }
+
+        @media (max-width: 768px) {
+            #initial-screen h1 { font-size: 8vw; }
+            #initial-screen .subtitle { font-size: 4.5vw; }
+            #initial-screen p { font-size: 4vw; }
+            #tv-id-input { font-size: 4vw; width: 80%; }
+            #start-button { font-size: 5vw; }
+            #error-message { font-size: 3.5vw; }
+            #loading-overlay { font-size: 5vw; }
+            #status-bar { font-size: 2vw; }
+        }
+    </style>
+</head>
+<body>
+    <div id="initial-screen">
+        <h1>🎬 Nascentes</h1>
+        <p class="subtitle">Comunicação Digital</p>
+        <p>Insira o ID da TV para iniciar:</p>
+        <input type="text" id="tv-id-input" placeholder="Ex: TV001 ou LojaPrincipal">
+        <button id="start-button">Iniciar Publicidade</button>
+        <p id="error-message"></p>
+    </div>
+
+    <div id="media-container">
+        <video id="video-element" autoplay playsinline muted></video>
+        <img id="image-element" src="" alt="Propaganda Nascentes">
+        <div id="loading-overlay">
+            <div id="logo-container">
+                <div id="logo">🎬</div>
+            </div>
+            <div id="loading-text">Carregando...</div>
+            <div id="loading-spinner"></div>
+        </div>
+        <div id="status-bar">Aguardando inicialização...</div>
+    </div>
+
+    <script type="module">
+        const firebaseConfig = {
+            apiKey: "AIzaSyAffuMQ9ZgdRDEhgWKTisQSkWZvC7pJRFk",
+            authDomain: "tv-zecure.firebaseapp.com",
+            projectId: "tv-zecure",
+            storageBucket: "tv-zecure.firebasestorage.app",
+            messagingSenderId: "231299508132",
+            appId: "1:231299508132:web:8f0fed0446184550dc4331",
+            measurementId: "G-WBELQQMV5D"
+        };
+
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js";
+        import { getFirestore, collection, getDocs, doc, setDoc } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore.js";
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // ===== DOM ELEMENTS =====
+        const tvIdInput = document.getElementById('tv-id-input');
+        const startButton = document.getElementById('start-button');
+        const initialScreen = document.getElementById('initial-screen');
+        const mediaContainer = document.getElementById('media-container');
+        const videoElement = document.getElementById('video-element');
+        const imageElement = document.getElementById('image-element');
+        const loadingOverlay = document.getElementById('loading-overlay');
+        const loadingText = document.getElementById('loading-text');
+        const errorMessage = document.getElementById('error-message');
+        const statusBar = document.getElementById('status-bar');
+
+        // ===== STATE =====
+        let currentTvId = '';
+        let mediaQueue = [];
+        let currentMediaIndex = 0;
+        let pollingInterval;
+        let heartbeatInterval;
+        let imageTimer;
+
+        // ===== UTILITY FUNCTIONS =====
+        function log(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            statusBar.textContent = `[${timestamp}] ${message}`;
+            console.log(`[Nascentes TV] ${message}`);
+        }
+
+        function showLoading(text = 'Carregando...') {
+            loadingText.textContent = text;
+            loadingOverlay.style.display = 'flex';
+        }
+
+        function hideLoading() {
+            loadingOverlay.style.display = 'none';
+        }
+
+        function getMediaType(url) {
+            if (!url) return 'unknown';
+            
+            const videoExts = ['.mp4', '.webm', '.ogg', '.mov', '.avi', '.mkv', '.flv', '.m3u8', '.ts'];
+            const imageExts = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.svg'];
+            
+            const urlLower = url.toLowerCase();
+            
+            for (let ext of videoExts) {
+                if (urlLower.includes(ext)) return 'video';
+            }
+            
+            for (let ext of imageExts) {
+                if (urlLower.includes(ext)) return 'image';
+            }
+            
+            return 'unknown';
+        }
+
+        function requestFullscreen(element) {
+            if (element.requestFullscreen) {
+                element.requestFullscreen().catch(err => log(`⚠️ Fullscreen não disponível`));
+            }
+        }
+
+        // ===== FIREBASE FUNCTIONS =====
+        async function registerTvOnline(tvId) {
+            try {
+                const tvRef = doc(db, 'tvs', tvId);
+                await setDoc(tvRef, {
+                    tvId: tvId,
+                    isOnline: true,
+                    lastSeen: new Date().toISOString(),
+                    currentMedia: null,
+                    createdAt: new Date().toISOString()
+                }, { merge: true });
+                log(`✅ TV ${tvId} registrada como online`);
+            } catch (error) {
+                log(`❌ Erro ao registrar TV: ${error.message}`);
+            }
+        }
+
+        async function sendHeartbeat(tvId) {
+            try {
+                const tvRef = doc(db, 'tvs', tvId);
+                await setDoc(tvRef, {
+                    isOnline: true,
+                    lastSeen: new Date().toISOString()
+                }, { merge: true });
+            } catch (error) {
+                console.error('Erro ao enviar heartbeat:', error);
+            }
+        }
+
+        async function updateMediaStatus(tvId, mediaName, mediaType) {
+            try {
+                const tvRef = doc(db, 'tvs', tvId);
+                await setDoc(tvRef, {
+                    currentMedia: mediaName,
+                    mediaType: mediaType,
+                    lastUpdated: new Date().toISOString()
+                }, { merge: true });
+            } catch (error) {
+                console.error('Erro ao atualizar status:', error);
+            }
+        }
+
+        async function fetchSchedule(tvId) {
+            try {
+                const now = new Date();
+                const currentDay = now.getDay();
+                const currentDate = now.toISOString().split('T')[0];
+                const currentTime = now.toTimeString().split(' ')[0].substring(0, 5);
+
+                const schedulesRef = collection(db, 'schedules');
+                const querySnapshot = await getDocs(schedulesRef);
+                
+                const activeMedia = [];
+
+                querySnapshot.forEach((doc) => {
+                    const schedule = doc.data();
+                    
+                    const mediaUrl = schedule.mediaUrl || schedule.videoUrl;
+                    const mediaName = schedule.mediaName || schedule.videoName || 'Sem nome';
+                    const mediaId = schedule.mediaId || schedule.videoId;
+                    
+                    // Validações
+                    if (schedule.tvId !== tvId && schedule.tvId !== 'Todas') return;
+                    if (!mediaUrl) return;
+                    if (schedule.startDate > currentDate || schedule.endDate < currentDate) return;
+                    if (schedule.startTime > currentTime || schedule.endTime < currentTime) return;
+                    if (!schedule.daysOfWeek || !schedule.daysOfWeek.includes(currentDay)) return;
+                    
+                    activeMedia.push({
+                        id: mediaId,
+                        name: mediaName,
+                        url: mediaUrl,
+                        duration: parseInt(schedule.mediaDuration) || 10,
+                        type: getMediaType(mediaUrl)
+                    });
+                });
+
+                return activeMedia;
+            } catch (error) {
+                log(`❌ Erro ao buscar programação: ${error.message}`);
+                return [];
+            }
+        }
+
+        // ===== MEDIA CONTROL FUNCTIONS =====
+        async function stopAllMedia() {
+            log(`⏹️ Parando mídia`);
+
+            videoElement.pause();
+            videoElement.src = '';
+            videoElement.style.display = 'none';
+
+            imageElement.src = '';
+            imageElement.style.display = 'none';
+
+            if (imageTimer) clearTimeout(imageTimer);
+
+            showLoading('Nenhuma propaganda agendada');
+
+            await updateMediaStatus(currentTvId, null, null);
+        }
+
+        async function playMedia() {
+            if (mediaQueue.length === 0) {
+                await stopAllMedia();
+                return;
+            }
+
+            const currentMedia = mediaQueue[currentMediaIndex];
+            
+            log(`▶️ Reproduzindo: ${currentMedia.name}`);
+            showLoading('Carregando...');
+            await updateMediaStatus(currentTvId, currentMedia.name, currentMedia.type);
+
+            if (currentMedia.type === 'video') {
+                playVideo(currentMedia);
+            } else if (currentMedia.type === 'image') {
+                playImage(currentMedia);
+            } else {
+                currentMediaIndex = (currentMediaIndex + 1) % mediaQueue.length;
+                setTimeout(playMedia, 2000);
+            }
+        }
+
+        function playVideo(media) {
+            imageElement.style.display = 'none';
+            if (imageTimer) clearTimeout(imageTimer);
+
+            videoElement.style.display = 'block';
+            videoElement.src = media.url;
+            videoElement.load();
+
+            const playPromise = videoElement.play();
+            if (playPromise !== undefined) {
+                playPromise.catch(error => {
+                    log(`❌ Erro ao reproduzir vídeo`);
+                    showLoading('Carregando...');
+                    setTimeout(() => {
+                        currentMediaIndex = (currentMediaIndex + 1) % mediaQueue.length;
+                        playMedia();
+                    }, 3000);
+                });
+            }
+        }
+
+        function playImage(media) {
+            videoElement.pause();
+            videoElement.src = '';
+            videoElement.style.display = 'none';
+
+            imageElement.style.display = 'block';
+            imageElement.src = media.url;
+
+            log(`📸 Exibindo imagem por ${media.duration}s`);
+
+            if (imageTimer) clearTimeout(imageTimer);
+
+            imageTimer = setTimeout(() => {
+                currentMediaIndex = (currentMediaIndex + 1) % mediaQueue.length;
+                playMedia();
+            }, media.duration * 1000);
+        }
+
+        async function updateSchedule() {
+            const newSchedule = await fetchSchedule(currentTvId);
+
+            const oldIds = mediaQueue.map(m => m.id).sort().join(',');
+            const newIds = newSchedule.map(m => m.id).sort().join(',');
+
+            if (oldIds !== newIds) {
+                log(`🔄 Programação atualizada!`);
+                mediaQueue = newSchedule;
+                currentMediaIndex = 0;
+
+                if (mediaQueue.length === 0) {
+                    await stopAllMedia();
+                } else {
+                    playMedia();
+                }
+            }
+        }
+
+        // ===== EVENT LISTENERS =====
+        videoElement.addEventListener('ended', () => {
+            log(`⏹️ Vídeo finalizado`);
+            currentMediaIndex = (currentMediaIndex + 1) % mediaQueue.length;
+            playMedia();
+        });
+
+        videoElement.addEventListener('playing', () => {
+            hideLoading();
+        });
+
+        videoElement.addEventListener('waiting', () => {
+            showLoading('Carregando...');
+        });
+
+        videoElement.addEventListener('error', (e) => {
+            log(`❌ Erro no vídeo`);
+            showLoading('Carregando...');
+            setTimeout(() => {
+                currentMediaIndex = (currentMediaIndex + 1) % mediaQueue.length;
+                playMedia();
+            }, 3000);
+        });
+
+        imageElement.addEventListener('load', () => {
+            hideLoading();
+        });
+
+        imageElement.addEventListener('error', (e) => {
+            log(`❌ Erro na imagem`);
+            showLoading('Carregando...');
+            if (imageTimer) clearTimeout(imageTimer);
+            setTimeout(() => {
+                currentMediaIndex = (currentMediaIndex + 1) % mediaQueue.length;
+                playMedia();
+            }, 3000);
+        });
+
+        startButton.addEventListener('click', async () => {
+            const tvId = tvIdInput.value.trim();
+            if (!tvId) {
+                errorMessage.textContent = 'Por favor, insira um ID de TV válido.';
+                errorMessage.style.display = 'block';
+                return;
+            }
+
+            currentTvId = tvId;
+            initialScreen.style.display = 'none';
+            mediaContainer.style.display = 'block';
+            showLoading('Carregando...');
+            errorMessage.style.display = 'none';
+
+            log(`🚀 Iniciando para TV: ${tvId}`);
+
+            await registerTvOnline(tvId);
+
+            heartbeatInterval = setInterval(() => {
+                sendHeartbeat(tvId);
+            }, 30000);
+
+            requestFullscreen(document.documentElement);
+
+            mediaQueue = await fetchSchedule(tvId);
+            playMedia();
+
+            pollingInterval = setInterval(updateSchedule, 30000);
+        });
+
+        tvIdInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                startButton.click();
+            }
+        });
+
+        window.addEventListener('beforeunload', () => {
+            if (pollingInterval) clearInterval(pollingInterval);
+            if (heartbeatInterval) clearInterval(heartbeatInterval);
+            if (imageTimer) clearTimeout(imageTimer);
+        });
+    </script>
+</body>
+</html>
